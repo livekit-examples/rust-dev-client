@@ -64,7 +64,7 @@ impl AgentService {
     }
 
     pub fn state(&self) -> SessionState {
-        *self.state.borrow()
+        self.state.borrow().clone()
     }
 
     pub fn room(&self) -> Option<Arc<Room>> {
@@ -114,8 +114,12 @@ impl AgentActor {
                 // this client never restores a feed.
                 Input::Feed(_) => {}
                 Input::StateChanged => {
-                    let has_avatar = state.borrow_and_update().agent_tracks.avatar_video;
-                    self.refresh_avatar(has_avatar);
+                    let track = state
+                        .borrow_and_update()
+                        .agent
+                        .avatar_video_track()
+                        .cloned();
+                    self.refresh_avatar(track);
                 }
             }
         }
@@ -152,12 +156,9 @@ impl AgentActor {
         self.emit(AgentEvent::StartResult(Ok(())));
     }
 
-    /// Reports the avatar's video track when it changes. Compared by sid, as a
-    /// replaced track can leave the flag set.
-    fn refresh_avatar(&mut self, has_avatar: bool) {
-        let track = has_avatar
-            .then(|| self.session.agent_avatar_video_track())
-            .flatten();
+    /// Reports the avatar's video track when it changes. Compared by sid, as
+    /// the state also changes for other reasons, e.g. the agent's activity.
+    fn refresh_avatar(&mut self, track: Option<RemoteVideoTrack>) {
         let sid = track.as_ref().map(|track| track.sid());
         if sid != self.avatar_sid {
             self.avatar_sid = sid;

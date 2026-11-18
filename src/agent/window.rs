@@ -105,7 +105,7 @@ impl AgentWindow {
                     room: room.as_deref(),
                     connecting: self.connecting,
                     connection_failure: self.connection_failure.as_deref(),
-                    detail: Some(StatusBadge::from(state.agent)),
+                    detail: Some(StatusBadge::from(&state.agent)),
                     reconnect_hint: self.reuses_room.then_some(
                         "A pre-generated token rejoins the same room, where the agent may not \
                          be dispatched again",
@@ -132,7 +132,7 @@ impl AgentWindow {
             .show(ui, |ui| self.composer(ui, state.connection.is_connected()));
 
         egui::CentralPanel::default().show(ui, |ui| {
-            self.agent_panel(ui, state.agent);
+            self.agent_panel(ui, &state.agent);
             ui.separator();
 
             egui::ScrollArea::vertical()
@@ -166,7 +166,7 @@ impl AgentWindow {
     /// The agent's avatar (or placeholder once it joined) with its state on top;
     /// before that, only the state. The avatar keeps its aspect ratio: it is
     /// scaled to fit the panel width and a share of its height, and centered.
-    fn agent_panel(&self, ui: &mut egui::Ui, state: AgentState) {
+    fn agent_panel(&self, ui: &mut egui::Ui, state: &AgentState) {
         let bounds = egui::vec2(
             ui.available_width(),
             ui.available_height() * AVATAR_HEIGHT_FRACTION,
@@ -182,7 +182,7 @@ impl AgentWindow {
             return;
         }
 
-        let speaking = state == AgentState::Connected(AgentActivity::Speaking);
+        let speaking = state.activity() == Some(AgentActivity::Speaking);
         let texture = self.avatar.as_ref().and_then(VideoRenderer::texture);
         let size = texture.map_or(bounds, |texture| fit_size(bounds, texture.size));
         let (row, _) = ui.allocate_exact_size(egui::vec2(bounds.x, size.y), egui::Sense::hover());
@@ -233,17 +233,17 @@ impl AgentWindow {
 }
 
 /// Whether an agent participant is in the room.
-fn has_joined(state: AgentState) -> bool {
-    matches!(state, AgentState::Connected(_))
+fn has_joined(state: &AgentState) -> bool {
+    matches!(state, AgentState::Joined(_))
 }
 
-impl From<AgentState> for StatusBadge {
-    fn from(state: AgentState) -> Self {
+impl From<&AgentState> for StatusBadge {
+    fn from(state: &AgentState) -> Self {
         match state {
             AgentState::Disconnected => StatusBadge::muted("Agent disconnected"),
             AgentState::Connecting => StatusBadge::neutral("Waiting for agent..."),
-            AgentState::Connected(activity) => StatusBadge::from(activity),
-            AgentState::Failed(AgentFailure::Timeout) => {
+            AgentState::Joined(agent) => StatusBadge::from(agent.activity()),
+            AgentState::Failed(AgentFailure::Timeout { .. }) => {
                 StatusBadge::error("Agent did not connect in time")
             }
             AgentState::Failed(AgentFailure::Left) => StatusBadge::error("Agent left"),
