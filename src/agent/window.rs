@@ -246,7 +246,7 @@ impl From<&AgentState> for StatusBadge {
             AgentState::Failed(AgentFailure::Timeout { .. }) => {
                 StatusBadge::error("Agent did not connect in time")
             }
-            AgentState::Failed(AgentFailure::Left) => StatusBadge::error("Agent left"),
+            AgentState::Failed(AgentFailure::Left { .. }) => StatusBadge::error("Agent left"),
             state => StatusBadge::neutral(format!("Agent {state:?}")),
         }
     }
