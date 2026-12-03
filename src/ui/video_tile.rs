@@ -39,7 +39,7 @@ impl egui::Widget for VideoTile<'_> {
         ui.painter().rect_filled(
             inner_rect,
             egui::CornerRadius::default(),
-            ui.style().visuals.code_bg_color,
+            ui.style().visuals.code.bg_color,
         );
 
         if let Some(texture) = self.texture {

@@ -1,4 +1,4 @@
-use egui::style::{Selection, WidgetVisuals, Widgets, default_text_styles};
+use egui::style::{CodeVisuals, Selection, WidgetVisuals, Widgets, default_text_styles};
 use egui::{Context, FontId, Spacing, Stroke, Style, TextStyle, Theme, Vec2, Visuals};
 
 mod colors;
@@ -102,7 +102,10 @@ fn style_for_theme(theme: Theme) -> Style {
         },
         extreme_bg_color: palette.bg_1,
         faint_bg_color: palette.bg_3,
-        code_bg_color: palette.bg_3,
+        code: CodeVisuals {
+            bg_color: palette.bg_3,
+            ..base.visuals.code
+        },
         ..base.visuals
     };
 

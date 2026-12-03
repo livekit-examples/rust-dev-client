@@ -115,7 +115,7 @@ impl egui::Widget for TrackGridView<'_> {
                                 for _ in 0..5 {
                                     ui.track_frame(|ui| {
                                         egui::Frame::new()
-                                            .fill(ui.style().visuals.code_bg_color)
+                                            .fill(ui.style().visuals.code.bg_color)
                                             .show(ui, |ui| {
                                                 ui.allocate_space(ui.available_size());
                                             });
