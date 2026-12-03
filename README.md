@@ -19,6 +19,8 @@ An example of building a cross-platform, GUI application using the [LiveKit Rust
 - [x] Simulate fault scenarios (e.g., reconnect, migration, etc.)
 - [x] Send/receive remote procedure calls (RPC)
 - [x] Send/receive data streams
+- [x] Connect to an agent through a session ([livekit-session](https://github.com/livekit/rust-sdks/tree/main/livekit-session)): text chat, voice, live transcripts, and avatar video
+- [x] Dispatch a named agent, optionally targeting one of its deployments, into the room you join (API key and TokenSource methods)
 
 ## Building
 
@@ -39,12 +41,13 @@ To build against a local checkout of the [LiveKit Rust SDK](https://github.com/l
    ```sh
    git clone https://github.com/livekit/rust-sdks ../rust-sdks
    ```
-2. In `Cargo.toml`, comment out the two published `livekit` / `livekit-api` lines and uncomment the `path` lines below them (edit the paths if your checkout lives elsewhere):
+2. In `Cargo.toml`, comment out the published `livekit*` lines and uncomment the matching `path` lines below them (edit the paths if your checkout lives elsewhere), e.g.:
    ```toml
    livekit = { path = "../rust-sdks/livekit", features = ["rustls-tls-native-roots"] }
-   livekit-api = { path = "../rust-sdks/livekit-api", default-features = false, features = ["access-token"] }
+   livekit-session = { path = "../rust-sdks/livekit-session", features = ["rustls-tls-native-roots"] }
    ```
+   Switch all of them together, otherwise cargo links two copies of `livekit` and the types won't match.
    These are plain `path` dependencies, so cargo re-resolves automatically — no `cargo update` needed.
 3. `cargo run` — and rust-analyzer — now build against the local sources.
 
-To return to the published crates, reverse step 2: uncomment the two version lines and comment the `path` lines back out.
+To return to the published crates, reverse step 2: uncomment the version lines and comment the `path` lines back out.
