@@ -29,22 +29,23 @@ impl From<&AgentConnectSettings> for Session {
     fn from(settings: &AgentConnectSettings) -> Self {
         let mut room_options = RoomOptions::default();
         room_options.encryption = e2ee_options(settings.e2ee_key.as_deref());
-        let session_options = SessionOptions::default()
-            .with_agent_connect_timeout(settings.agent_connect_timeout)
-            .with_room_options(room_options)
-            .with_platform_audio(settings.voice);
-        match settings.auth.clone() {
-            Auth::Token { url, token } => Session::new(literal(url, token), session_options),
-            Auth::ApiKey(token_source) => Session::new(token_source, session_options),
+        let options = match settings.auth.clone() {
+            Auth::Token { url, token } => SessionOptions::new_fixed_source(literal(url, token)),
+            Auth::ApiKey(token_source) => SessionOptions::new_fixed_source(token_source),
             Auth::DevelopmentTokenServer {
                 token_server_id,
                 options: fetch_options,
-            } => Session::with_fetch_options(
+            } => SessionOptions::new_configurable_source(
                 development_token_server(token_server_id),
                 fetch_options,
-                session_options,
             ),
-        }
+        };
+        Session::new(
+            options
+                .with_agent_connect_timeout(settings.agent_connect_timeout)
+                .with_room_options(room_options)
+                .with_platform_audio(settings.voice),
+        )
     }
 }
 

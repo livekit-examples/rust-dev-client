@@ -1,5 +1,6 @@
 use crate::connect::AgentConnectSettings;
 use crate::room::participants::{TrackCmd, TrackCommands};
+use futures::StreamExt;
 use livekit::prelude::*;
 use livekit_session::{Message, Session, SessionEvent, SessionState};
 use std::sync::Arc;
@@ -101,7 +102,7 @@ impl AgentActor {
         loop {
             let input = tokio::select! {
                 cmd = cmd_rx.recv() => Input::Cmd(cmd),
-                Some(event) = feed.recv() => Input::Feed(event),
+                Some(event) = feed.next() => Input::Feed(event),
                 Ok(()) = state.changed() => Input::StateChanged,
             };
             match input {
