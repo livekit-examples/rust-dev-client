@@ -58,7 +58,7 @@ impl egui::Widget for PlaceholderTile<'_> {
         ui.painter().rect_filled(
             inner_rect,
             egui::CornerRadius::default(),
-            ui.style().visuals.code_bg_color,
+            ui.style().visuals.code.bg_color,
         );
 
         // The silhouette is square; fit it (contain) and center it in the cell.
