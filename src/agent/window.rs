@@ -176,7 +176,7 @@ impl AgentWindow {
             ui.painter().rect_filled(
                 rect.shrink(1.0),
                 egui::CornerRadius::default(),
-                ui.style().visuals.code_bg_color,
+                ui.style().visuals.code.bg_color,
             );
             ui.place(rect, StatusBadge::from(state));
             return;
