@@ -61,17 +61,10 @@ impl egui::Widget for ParticipantCard<'_> {
         let ParticipantCard { ctx, participant } = self;
         let is_local = matches!(participant, Participant::Local(_));
         let identity = participant.identity().0;
-        let title = if is_local {
-            egui::WidgetText::concat(
-                ui,
-                [
-                    egui::RichText::new(identity.as_str()),
-                    egui::RichText::new(" (You)").weak(),
-                ],
-            )
-        } else {
-            identity.as_str().into()
-        };
+        let mut title = egui::Atoms::new(identity.as_str());
+        if is_local {
+            title.push_right(egui::RichText::new("(You)").weak());
+        }
         egui::CollapsingHeader::new(title)
             .id_salt(("participant", is_local, identity.as_str()))
             .default_open(true)
