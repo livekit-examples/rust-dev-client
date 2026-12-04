@@ -1,8 +1,9 @@
 use crate::connect::ThreadConnectSettings;
+use futures::StreamExt;
 use livekit::prelude::*;
 use livekit_thread::{
-    DirectoryError, Message, PageToken, Thread, ThreadDirectory, ThreadEvent, ThreadInfo,
-    ThreadState, TurnOutcome,
+    DirectoryError, Message, PageToken, SessionState, Thread, ThreadDirectory, ThreadEvent,
+    ThreadEventStream, ThreadInfo, ThreadState, TurnOutcome,
 };
 use tokio::sync::{mpsc, watch};
 
@@ -52,8 +53,10 @@ pub struct OpenedThread {
     pub info: ThreadInfo,
     /// The feed so far; [`ThreadsEvent::Message`] follows with its changes.
     pub messages: Vec<Message>,
-    /// The turns and the call.
+    /// The text turns.
     pub state: watch::Receiver<ThreadState>,
+    /// The call: the state of the thread's session.
+    pub call: watch::Receiver<SessionState>,
 }
 
 /// The UI-side handle of a thread directory: commands go to [`ThreadsActor`],
@@ -92,26 +95,23 @@ impl ThreadsService {
 enum Input {
     Cmd(Option<ThreadsCmd>),
     Thread(ThreadEvent),
-    StateChanged,
-    Room(RoomEvent),
+    CallChanged,
 }
 
 /// The open thread with what the actor receives from it.
 struct Open {
     thread: Thread,
-    events: mpsc::UnboundedReceiver<ThreadEvent>,
-    state: watch::Receiver<ThreadState>,
-    /// The call's room events, `None` while the call has no room.
-    room_events: Option<mpsc::UnboundedReceiver<RoomEvent>>,
+    events: ThreadEventStream,
+    /// The call's state, which carries the agent's avatar.
+    call: watch::Receiver<SessionState>,
 }
 
 impl Open {
-    /// The next input of the thread or its call's room.
+    /// The next input of the thread or its call.
     async fn next(&mut self) -> Input {
         tokio::select! {
-            Some(event) = self.events.recv() => Input::Thread(event),
-            Ok(()) = self.state.changed() => Input::StateChanged,
-            Some(event) = recv(&mut self.room_events) => Input::Room(event),
+            Some(event) = self.events.next() => Input::Thread(event),
+            Ok(()) = self.call.changed() => Input::CallChanged,
             else => std::future::pending().await,
         }
     }
@@ -141,8 +141,7 @@ impl ThreadsActor {
                 Input::Cmd(None) => break,
                 Input::Cmd(Some(cmd)) => self.handle(cmd).await,
                 Input::Thread(event) => self.on_thread_event(event).await,
-                Input::StateChanged => self.sync_room(),
-                Input::Room(event) => self.on_room_event(event),
+                Input::CallChanged => self.refresh_avatar(),
             }
         }
         self.close().await;
@@ -178,13 +177,11 @@ impl ThreadsActor {
             ThreadsCmd::StartCall => {
                 let started = self.start_call().await;
                 self.emit(ThreadsEvent::CallStarted(started));
-                self.sync_room();
             }
             ThreadsCmd::EndCall => {
                 if let Some(open) = &self.open {
-                    open.thread.call().end().await;
+                    open.thread.session().end().await;
                 }
-                self.sync_room();
             }
             ThreadsCmd::Close => self.close().await,
         }
@@ -234,12 +231,12 @@ impl ThreadsActor {
             info: thread.info().clone(),
             messages,
             state: thread.state(),
+            call: thread.session().state(),
         };
         self.open = Some(Open {
             events,
-            state: thread.state(),
+            call: thread.session().state(),
             thread,
-            room_events: None,
         });
         self.emit(ThreadsEvent::Opened(Ok(opened)));
     }
@@ -256,7 +253,7 @@ impl ThreadsActor {
     /// Starts the open thread's call and returns its room's name.
     async fn start_call(&self) -> Result<String, String> {
         let open = self.open.as_ref().ok_or("no thread is open")?;
-        let call = open.thread.call();
+        let call = open.thread.session();
         call.start().await.map_err(|err| {
             log::error!("failed to start call: {err}");
             err.to_string()
@@ -280,44 +277,12 @@ impl ThreadsActor {
         }
     }
 
-    /// Follows the call's room: subscribes once it connects, and drops the
-    /// subscription once it is gone. Every start joins a new room.
-    fn sync_room(&mut self) {
-        let Some(open) = &mut self.open else {
-            return;
-        };
-        let connected = open
-            .state
-            .borrow_and_update()
-            .call
-            .connection
-            .is_connected();
-        match (connected, open.room_events.is_some()) {
-            (true, false) => open.room_events = open.thread.call().room().map(|r| r.subscribe()),
-            (false, true) => open.room_events = None,
-            _ => return,
-        }
-        self.refresh_avatar();
-    }
-
-    fn on_room_event(&mut self, event: RoomEvent) {
-        if matches!(
-            event,
-            RoomEvent::TrackSubscribed { .. }
-                | RoomEvent::TrackUnsubscribed { .. }
-                | RoomEvent::ParticipantDisconnected(_)
-        ) {
-            self.refresh_avatar();
-        }
-    }
-
     /// Reports the avatar's video track when it changes.
     fn refresh_avatar(&mut self) {
-        let track = self
-            .open
-            .as_ref()
-            .filter(|open| open.room_events.is_some())
-            .and_then(|open| open.thread.call().agent_avatar_video_track());
+        let track = self.open.as_mut().and_then(|open| {
+            let state = open.call.borrow_and_update();
+            state.agent.avatar_video_track().cloned()
+        });
         let sid = track.as_ref().map(|track| track.sid());
         if sid != self.avatar_sid {
             self.avatar_sid = sid;
@@ -334,14 +299,6 @@ impl ThreadsActor {
 async fn next(open: &mut Option<Open>) -> Input {
     match open {
         Some(open) => open.next().await,
-        None => std::future::pending().await,
-    }
-}
-
-/// The next message of `rx`; pending while there is none.
-async fn recv<T>(rx: &mut Option<mpsc::UnboundedReceiver<T>>) -> Option<T> {
-    match rx {
-        Some(rx) => rx.recv().await,
         None => std::future::pending().await,
     }
 }

@@ -1,5 +1,7 @@
+use crate::agent::status::AgentStatus;
 use crate::connect::AgentConnectSettings;
 use crate::room::participants::{TrackCmd, TrackCommands};
+use futures::StreamExt;
 use livekit::prelude::*;
 use livekit_session::{Message, Session, SessionEvent, SessionState};
 use std::sync::Arc;
@@ -63,8 +65,13 @@ impl AgentService {
         self.ui_rx.try_recv().ok()
     }
 
-    pub fn state(&self) -> SessionState {
-        *self.state.borrow()
+    /// Whether the session is connected, and the agent's status.
+    pub fn status(&self) -> (bool, AgentStatus) {
+        let state = self.state.borrow();
+        (
+            state.connection.is_connected(),
+            AgentStatus::from(&state.agent),
+        )
     }
 
     pub fn room(&self) -> Option<Arc<Room>> {
@@ -101,7 +108,7 @@ impl AgentActor {
         loop {
             let input = tokio::select! {
                 cmd = cmd_rx.recv() => Input::Cmd(cmd),
-                Some(event) = feed.recv() => Input::Feed(event),
+                Some(event) = feed.next() => Input::Feed(event),
                 Ok(()) = state.changed() => Input::StateChanged,
             };
             match input {
@@ -114,8 +121,12 @@ impl AgentActor {
                 // this client never restores a feed.
                 Input::Feed(_) => {}
                 Input::StateChanged => {
-                    let has_avatar = state.borrow_and_update().agent_tracks.avatar_video;
-                    self.refresh_avatar(has_avatar);
+                    let track = state
+                        .borrow_and_update()
+                        .agent
+                        .avatar_video_track()
+                        .cloned();
+                    self.refresh_avatar(track);
                 }
             }
         }
@@ -152,12 +163,8 @@ impl AgentActor {
         self.emit(AgentEvent::StartResult(Ok(())));
     }
 
-    /// Reports the avatar's video track when it changes. Compared by sid, as a
-    /// replaced track can leave the flag set.
-    fn refresh_avatar(&mut self, has_avatar: bool) {
-        let track = has_avatar
-            .then(|| self.session.agent_avatar_video_track())
-            .flatten();
+    /// Reports the avatar's video track when it changes.
+    fn refresh_avatar(&mut self, track: Option<RemoteVideoTrack>) {
         let sid = track.as_ref().map(|track| track.sid());
         if sid != self.avatar_sid {
             self.avatar_sid = sid;

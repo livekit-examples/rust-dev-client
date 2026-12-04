@@ -2843,7 +2843,7 @@ dependencies = [
 
 [[package]]
 name = "libwebrtc"
-version = "0.4.0"
+version = "0.4.2"
 dependencies = [
  "cxx",
  "jni 0.21.1",
@@ -2904,7 +2904,7 @@ checksum = "11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092"
 
 [[package]]
 name = "livekit"
-version = "0.10.1"
+version = "0.12.2"
 dependencies = [
  "bmrng",
  "bytes",
@@ -2931,8 +2931,9 @@ dependencies = [
 
 [[package]]
 name = "livekit-api"
-version = "0.10.1"
+version = "0.12.0"
 dependencies = [
+ "async-trait",
  "base64 0.21.7",
  "chrono",
  "http",
@@ -2958,7 +2959,7 @@ dependencies = [
 
 [[package]]
 name = "livekit-capture"
-version = "0.1.9"
+version = "0.3.2"
 dependencies = [
  "bytes",
  "chrono",
@@ -2973,14 +2974,14 @@ dependencies = [
 
 [[package]]
 name = "livekit-common"
-version = "0.1.6"
+version = "0.2.1"
 dependencies = [
  "livekit-protocol",
 ]
 
 [[package]]
 name = "livekit-data-stream"
-version = "0.2.0"
+version = "0.3.1"
 dependencies = [
  "async-compression",
  "bmrng",
@@ -3002,7 +3003,7 @@ dependencies = [
 
 [[package]]
 name = "livekit-datatrack"
-version = "0.2.4"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "bytes",
@@ -3019,11 +3020,12 @@ dependencies = [
 
 [[package]]
 name = "livekit-net"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "async-trait",
  "base64 0.21.7",
  "bytes",
+ "flate2",
  "futures-util",
  "http",
  "log",
@@ -3037,7 +3039,7 @@ dependencies = [
 
 [[package]]
 name = "livekit-protocol"
-version = "0.8.2"
+version = "0.10.0"
 dependencies = [
  "pbjson",
  "pbjson-types",
@@ -3047,14 +3049,14 @@ dependencies = [
 
 [[package]]
 name = "livekit-region"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "livekit-rpc"
-version = "0.2.0"
+version = "0.4.1"
 dependencies = [
  "livekit-common",
  "livekit-data-stream",
@@ -3069,20 +3071,20 @@ dependencies = [
 
 [[package]]
 name = "livekit-session"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
- "chrono",
  "futures-util",
  "livekit",
  "livekit-token-source",
  "log",
  "thiserror 2.0.18",
  "tokio",
+ "tokio-stream",
 ]
 
 [[package]]
 name = "livekit-signaling"
-version = "0.1.9"
+version = "0.4.0"
 dependencies = [
  "base64 0.21.7",
  "device-info",
@@ -3105,10 +3107,10 @@ dependencies = [
 
 [[package]]
 name = "livekit-thread"
-version = "0.1.0"
+version = "0.0.0"
 dependencies = [
  "async-trait",
- "chrono",
+ "futures-util",
  "livekit",
  "livekit-api",
  "livekit-net",
@@ -3116,21 +3118,24 @@ dependencies = [
  "livekit-session",
  "livekit-token",
  "livekit-token-source",
+ "log",
  "rand 0.9.4",
  "serde",
  "serde_json",
  "thiserror 2.0.18",
  "tokio",
+ "tokio-stream",
 ]
 
 [[package]]
 name = "livekit-token"
-version = "0.4.0"
+version = "0.6.0"
 dependencies = [
  "hmac",
  "jsonwebtoken",
  "livekit-protocol",
  "serde",
+ "serde_json",
  "sha2",
  "signature",
  "thiserror 2.0.18",
@@ -3138,7 +3143,7 @@ dependencies = [
 
 [[package]]
 name = "livekit-token-source"
-version = "0.1.4"
+version = "0.2.1"
 dependencies = [
  "async-trait",
  "base64 0.21.7",
@@ -5688,6 +5693,7 @@ dependencies = [
  "bytes",
  "futures-core",
  "futures-sink",
+ "futures-util",
  "pin-project-lite",
  "tokio",
 ]
@@ -6336,7 +6342,7 @@ dependencies = [
 
 [[package]]
 name = "webrtc-sys"
-version = "0.3.53"
+version = "0.3.55"
 dependencies = [
  "cc",
  "cxx",

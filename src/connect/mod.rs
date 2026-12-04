@@ -3,7 +3,7 @@ use livekit::e2ee::{
     E2eeOptions, EncryptionType,
     key_provider::{KeyProvider, KeyProviderOptions},
 };
-use livekit_thread::{SessionOptions, ThreadDirectoryOptions};
+use livekit_thread::ThreadDirectoryOptions;
 use livekit_token_source::{
     TokenSourceConfigurable, TokenSourceFetchOptions, TokenSourceFixed, development_token_server,
 };
@@ -380,8 +380,8 @@ impl ConnectView {
                 endpoint: self.endpoint.trim().to_string(),
                 scope: self.identity.trim().to_string(),
                 deployment: (!deployment.is_empty()).then(|| deployment.to_string()),
-                call_options: SessionOptions::from(&self.call_settings()),
             },
+            call: self.call_settings(),
         }
     }
 

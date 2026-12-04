@@ -6,6 +6,7 @@
 pub mod avatar_panel;
 pub mod feed;
 pub mod service;
+pub mod status;
 pub mod window;
 
 pub use window::AgentWindow;

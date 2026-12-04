@@ -8,7 +8,7 @@ use crate::{
     room::status_bar::{StatusBar, StatusBarActions},
     ui::{chat_composer::ChatComposer, status_badge::StatusBadge},
 };
-use livekit_session::{AgentActivity, AgentFailure, AgentState, Message};
+use livekit_session::Message;
 use std::collections::BTreeMap;
 
 /// State and UI of a single agent session window. The session starts
@@ -84,7 +84,7 @@ impl AgentWindow {
             self.event(event);
         }
 
-        let state = self.service.state();
+        let (connected, status) = self.service.status();
         let room = self.service.room();
         let mut actions = StatusBarActions::default();
         let bar_frame =
@@ -97,7 +97,7 @@ impl AgentWindow {
                     room: room.as_deref(),
                     connecting: self.connecting,
                     connection_failure: self.connection_failure.as_deref(),
-                    detail: Some(StatusBadge::from(state.agent)),
+                    detail: Some(StatusBadge::from(status)),
                     reconnect_hint: self.reuses_room.then_some(
                         "A pre-generated token rejoins the same room, where the agent may not \
                          be dispatched again",
@@ -121,11 +121,11 @@ impl AgentWindow {
 
         egui::Panel::bottom("composer")
             .frame(bar_frame)
-            .show(ui, |ui| self.composer(ui, state.connection.is_connected()));
+            .show(ui, |ui| self.composer(ui, connected));
 
         egui::CentralPanel::default().show(ui, |ui| {
             ui.add(AvatarPanel {
-                state: state.agent,
+                status,
                 avatar: self.avatar.as_ref(),
             });
             ui.separator();
@@ -155,34 +155,6 @@ impl AgentWindow {
         }
         if let Some(err) = &self.send_failure {
             ui.add(StatusBadge::error(format!("Failed to send: {err}")));
-        }
-    }
-}
-
-impl From<AgentState> for StatusBadge {
-    fn from(state: AgentState) -> Self {
-        match state {
-            AgentState::Disconnected => StatusBadge::muted("Agent disconnected"),
-            AgentState::Connecting => StatusBadge::neutral("Waiting for agent..."),
-            AgentState::Connected(activity) => StatusBadge::from(activity),
-            AgentState::Failed(AgentFailure::Timeout) => {
-                StatusBadge::error("Agent did not connect in time")
-            }
-            AgentState::Failed(AgentFailure::Left) => StatusBadge::error("Agent left"),
-            state => StatusBadge::neutral(format!("Agent {state:?}")),
-        }
-    }
-}
-
-impl From<AgentActivity> for StatusBadge {
-    fn from(activity: AgentActivity) -> Self {
-        match activity {
-            AgentActivity::Initializing => StatusBadge::neutral("Agent initializing"),
-            AgentActivity::Idle => StatusBadge::neutral("Agent idle"),
-            AgentActivity::Listening => StatusBadge::ok("Agent listening"),
-            AgentActivity::Thinking => StatusBadge::ok("Agent thinking"),
-            AgentActivity::Speaking => StatusBadge::ok("Agent speaking"),
-            activity => StatusBadge::neutral(format!("Agent {activity:?}")),
         }
     }
 }

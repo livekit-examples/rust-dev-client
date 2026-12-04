@@ -1,11 +1,11 @@
 use crate::{
-    agent::{avatar_panel::AvatarPanel, feed::MessageFeed},
+    agent::{avatar_panel::AvatarPanel, feed::MessageFeed, status::AgentStatus},
     connect::ThreadConnectSettings,
     media::VideoRenderer,
     threads::service::{OpenedThread, ThreadsCmd, ThreadsEvent, ThreadsService},
     ui::{chat_composer::ChatComposer, status_badge::StatusBadge},
 };
-use livekit_thread::{Message, ThreadInfo, ThreadState, TurnState};
+use livekit_thread::{Message, SessionState, ThreadInfo, ThreadState, TurnState};
 use std::collections::BTreeMap;
 use tokio::sync::watch;
 
@@ -40,7 +40,7 @@ impl From<ThreadInfo> for ThreadRow {
         let last_active = info
             .last_active
             .map(|time| {
-                time.with_timezone(&chrono::Local)
+                chrono::DateTime::<chrono::Local>::from(time)
                     .format("%Y-%m-%d %H:%M")
                     .to_string()
             })
@@ -68,6 +68,8 @@ struct OpenThread {
     /// The feed keyed by [`Message::seq`], which a growing message keeps.
     messages: BTreeMap<u64, Message>,
     state: watch::Receiver<ThreadState>,
+    /// The call's session.
+    session: watch::Receiver<SessionState>,
     draft: String,
     send_failure: Option<String>,
     turn_failure: Option<String>,
@@ -94,6 +96,7 @@ impl From<OpenedThread> for OpenThread {
                 .map(|message| (message.seq, message))
                 .collect(),
             state: opened.state,
+            session: opened.call,
             draft: String::new(),
             send_failure: None,
             turn_failure: None,
@@ -341,15 +344,21 @@ impl OpenThread {
     /// Returns the command a click or a sent message asks for.
     fn ui(&mut self, ui: &mut egui::Ui) -> Option<ThreadsCmd> {
         let mut cmd = None;
-        let state = *self.state.borrow();
-        let in_call = state.call.connection.is_connected();
+        let turn = self.state.borrow().turn;
+        let (in_call, agent) = {
+            let session = self.session.borrow();
+            (
+                session.connection.is_connected(),
+                AgentStatus::from(&session.agent),
+            )
+        };
 
         egui::Panel::top("thread_header")
             .frame(egui::Frame::NONE.inner_margin(egui::Margin::symmetric(0, 6)))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.strong(&self.title).on_hover_text(&self.id);
-                    if state.turn == TurnState::Working {
+                    if turn == TurnState::Working {
                         ui.spinner();
                         ui.weak("Agent working...");
                     }
@@ -389,7 +398,7 @@ impl OpenThread {
 
         if in_call {
             ui.add(AvatarPanel {
-                state: state.call.agent,
+                status: agent,
                 avatar: self.call.avatar.as_ref(),
             });
             ui.separator();
