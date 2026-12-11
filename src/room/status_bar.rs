@@ -1,5 +1,6 @@
 use crate::room::RoomContext;
 use crate::ui::status_badge::StatusBadge;
+use crate::utils::participant_label;
 use livekit::prelude::*;
 
 /// Fixed width for the action button so it doesn't resize as its label changes
@@ -46,7 +47,7 @@ impl egui::Widget for StatusBar<'_> {
                 ui.label(format!(
                     "Connected to '{}' as '{}'",
                     room.name(),
-                    room.local_participant().identity()
+                    participant_label(&Participant::Local(room.local_participant()))
                 ));
             } else {
                 ui.label("Disconnected");

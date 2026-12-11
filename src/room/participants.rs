@@ -1,6 +1,7 @@
 use crate::room::RoomContext;
 use crate::service::AsyncCmd;
 use crate::ui::status_badge::StatusBadge;
+use crate::utils::participant_label;
 use livekit::{e2ee::EncryptionType, prelude::*, track::VideoQuality};
 
 /// Scrollable list of the local and remote participants and their track
@@ -49,7 +50,7 @@ impl egui::Widget for ParticipantsPanel<'_> {
     }
 }
 
-/// One participant: a collapsible section titled by its identity, with a row per
+/// One participant: a collapsible section titled by its name and identity, with a row per
 /// track publication in the body.
 struct ParticipantCard<'a> {
     ctx: &'a RoomContext<'a>,
@@ -61,7 +62,7 @@ impl egui::Widget for ParticipantCard<'_> {
         let ParticipantCard { ctx, participant } = self;
         let is_local = matches!(participant, Participant::Local(_));
         let identity = participant.identity().0;
-        let mut title = egui::Atoms::new(identity.as_str());
+        let mut title = egui::Atoms::new(participant_label(&participant));
         if is_local {
             title.push_right(egui::RichText::new("(You)").weak());
         }
