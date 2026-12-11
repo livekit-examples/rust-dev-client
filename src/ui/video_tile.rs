@@ -1,21 +1,21 @@
 use egui::load::SizedTexture;
 
 /// Widget: paints a video frame into the available space, with a speaking
-/// border and a participant-identity overlay. The frame keeps its aspect ratio:
+/// border and a participant-label overlay. The frame keeps its aspect ratio:
 /// it is scaled to fit and centered, and the rest of the cell shows the tile
 /// background. Decoupled from any video source — the caller passes the
 /// already-resolved texture, so this stays a pure UI primitive.
 pub struct VideoTile<'a> {
     texture: Option<SizedTexture>,
-    identity: &'a str,
+    label: &'a str,
     speaking: bool,
 }
 
 impl<'a> VideoTile<'a> {
-    pub fn new(texture: Option<SizedTexture>, identity: &'a str, speaking: bool) -> Self {
+    pub fn new(texture: Option<SizedTexture>, label: &'a str, speaking: bool) -> Self {
         Self {
             texture,
-            identity,
+            label,
             speaking,
         }
     }
@@ -54,7 +54,7 @@ impl egui::Widget for VideoTile<'_> {
         ui.painter().text(
             egui::pos2(rect.min.x + 5.0, rect.max.y - 5.0),
             egui::Align2::LEFT_BOTTOM,
-            self.identity,
+            self.label,
             egui::FontId::default(),
             egui::Color32::WHITE,
         );

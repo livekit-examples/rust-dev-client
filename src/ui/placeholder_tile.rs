@@ -23,18 +23,18 @@ pub fn placeholder_texture(ctx: &egui::Context) -> egui::TextureHandle {
 
 /// Widget: stands in for a participant that isn't sending live video. Paints a
 /// centered silhouette on a dark cell, with a speaking border and a
-/// participant-identity overlay. Mirrors [`crate::ui::video_tile::VideoTile`].
+/// participant-label overlay. Mirrors [`crate::ui::video_tile::VideoTile`].
 pub struct PlaceholderTile<'a> {
     texture: egui::TextureId,
-    identity: &'a str,
+    label: &'a str,
     speaking: bool,
 }
 
 impl<'a> PlaceholderTile<'a> {
-    pub fn new(texture: egui::TextureId, identity: &'a str, speaking: bool) -> Self {
+    pub fn new(texture: egui::TextureId, label: &'a str, speaking: bool) -> Self {
         Self {
             texture,
-            identity,
+            label,
             speaking,
         }
     }
@@ -74,7 +74,7 @@ impl egui::Widget for PlaceholderTile<'_> {
         ui.painter().text(
             egui::pos2(rect.min.x + 5.0, rect.max.y - 5.0),
             egui::Align2::LEFT_BOTTOM,
-            self.identity,
+            self.label,
             egui::FontId::default(),
             egui::Color32::WHITE,
         );

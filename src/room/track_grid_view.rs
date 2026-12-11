@@ -5,6 +5,7 @@ use crate::room::data_track::{
 };
 use crate::ui::placeholder_tile::{PlaceholderTile, placeholder_texture};
 use crate::ui::{track_grid::TrackGrid, video_tile::VideoTile};
+use crate::utils::participant_label;
 use livekit::prelude::*;
 use std::collections::HashMap;
 
@@ -55,6 +56,7 @@ impl egui::Widget for TrackGridView<'_> {
 
                                 for participant in &participants {
                                     let identity = participant.identity();
+                                    let label = participant_label(participant);
                                     let speaking = participant.is_speaking();
 
                                     // Video tracks currently sending live frames:
@@ -80,11 +82,7 @@ impl egui::Widget for TrackGridView<'_> {
                                             continue; // no frame decoded yet
                                         };
                                         ui.track_frame(|ui| {
-                                            ui.add(VideoTile::new(
-                                                Some(texture),
-                                                identity.as_str(),
-                                                speaking,
-                                            ));
+                                            ui.add(VideoTile::new(Some(texture), &label, speaking));
                                         });
                                         rendered_video = true;
                                     }
@@ -93,7 +91,7 @@ impl egui::Widget for TrackGridView<'_> {
                                         ui.track_frame(|ui| {
                                             ui.add(PlaceholderTile::new(
                                                 placeholder.id(),
-                                                identity.as_str(),
+                                                &label,
                                                 speaking,
                                             ));
                                         });
