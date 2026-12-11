@@ -16,7 +16,7 @@ parking_lot = { version = "0.12", features = ["deadlock_detection"] }
 serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["full", "parking_lot"] }
 # egui-wgpu 0.38 requires wgpu ^30.0; "30.0" resolves to a compatible 30.0.x.
-wgpu = "30.0"
+wgpu = "31.0"
 winit = { version = "0.30.13", features = [ "android-native-activity" ] }
 livekit = { version = "0.12.0", features = ["rustls-tls-native-roots"] }
 livekit-api = { version = "0.11.0", default-features = false, features = ["access-token"] }
